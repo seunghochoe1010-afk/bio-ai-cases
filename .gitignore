@@ -1,0 +1,6 @@
+*.pdf
+*.hwp
+*.hwpx
+*.docx
+개인자료/
+.DS_Store
