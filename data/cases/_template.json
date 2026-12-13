@@ -1,0 +1,48 @@
+{
+  "_comment": "이 파일을 복사해 data/cases/<id>.json으로 저장합니다. index.json에는 한 줄만 추가합니다. 학교명, 사람 이름, 학번, 연락처, 연구 원고는 넣지 않습니다. 메뉴 제목 9개는 바꾸지 않습니다.",
+  "id": "",
+  "title": "",
+  "activityId": "",
+  "activityTitle": "",
+  "design": "",
+  "audienceTools": "",
+  "summary": "",
+  "menus": [
+    {
+      "title": "기본 개요",
+      "markdown": ""
+    },
+    {
+      "title": "활용 도구·역할과 범위",
+      "markdown": ""
+    },
+    {
+      "title": "활용 방법",
+      "markdown": ""
+    },
+    {
+      "title": "활용 과정에서의 안내",
+      "markdown": ""
+    },
+    {
+      "title": "활용 유의사항",
+      "markdown": ""
+    },
+    {
+      "title": "평가 기준",
+      "markdown": ""
+    },
+    {
+      "title": "평가를 위한 공유방법",
+      "markdown": ""
+    },
+    {
+      "title": "전체 과정안",
+      "markdown": ""
+    },
+    {
+      "title": "수업 활동지",
+      "markdown": ""
+    }
+  ]
+}
