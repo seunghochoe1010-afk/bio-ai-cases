@@ -184,6 +184,16 @@
     return html;
   }
 
+  function subjects() {
+    if (Array.isArray(topics.subjects) && topics.subjects.length) return topics.subjects;
+    return [{ id: "biology", name: "생명과학" }];
+  }
+
+  function subjectHref(unitId) {
+    const subject = subjects()[0];
+    return unitId ? `#/subject/${subject.id}/${unitId}` : `#/subject/${subject.id}`;
+  }
+
   function allActivities() {
     return topics.units.flatMap((unit) => unit.activities.map((activity) => ({ ...activity, unit })));
   }
@@ -199,6 +209,7 @@
   function parseRoute() {
     const hash = (location.hash || "#/").replace(/^#/, "");
     const parts = hash.split("/").filter(Boolean);
+    if (parts[0] === "subject" && parts[1]) return { name: "subject", id: parts[1], unit: parts[2] || "" };
     if (parts[0] === "activity" && parts[1]) return { name: "activity", id: parts[1] };
     if (parts[0] === "case" && parts[1]) {
       const menu = parts[2] ? Number(parts[2]) : 1;
@@ -208,11 +219,12 @@
   }
 
   function header() {
-    return `<header class="site-header"><div class="header-inner"><h1><a href="#/">${esc(topics.siteName)}</a></h1></div></header>`;
+    const subjectLinks = subjects().map((subject) => `<a href="#/subject/${esc(subject.id)}">${esc(subject.name)}</a>`).join("");
+    return `<header class="topbar"><div class="topbar-inner"><a class="brand" href="#/">${esc(topics.siteName)}</a><nav class="topnav" aria-label="교과">${subjectLinks}</nav></div></header>`;
   }
 
   function footer() {
-    return `<footer class="site-footer"><div class="footer-inner"><span>${esc(topics.siteName)}</span><a href="qr.png">포스터용 QR</a></div></footer>`;
+    return `<footer class="site-footer"><div class="footer-inner"><span>${esc(topics.siteName)}</span></div></footer>`;
   }
 
   function shell(main) {
@@ -220,17 +232,32 @@
   }
 
   function homePage() {
+    const activityCount = allActivities().length;
+    const cards = subjects().map((subject) => `<a class="textbook" href="#/subject/${esc(subject.id)}"><span class="textbook-kicker">${esc(topics.listHeading)}</span><strong>${esc(subject.name)}</strong><span class="textbook-meta">탐구활동 ${activityCount} · 사례 ${cases.length}</span></a>`).join("");
+    return `${header()}<main id="main"><section class="hero"><div class="hero-inner"><h1>${esc(topics.siteName)}</h1><p>${esc(topics.presentationTitle)}</p></div></section><section class="catalog"><h2 class="section-title">교과</h2><div class="subject-grid">${cards}</div></section></main>${footer()}`;
+  }
+
+  function subjectPage(id, unitId) {
+    const subject = subjects().find((item) => item.id === id);
+    if (!subject) {
+      return shell(`<main id="main"><p class="crumb"><a href="#/">교과</a></p><p class="empty-result">없는 교과입니다.</p></main>`);
+    }
     const query = searchQuery.trim().toLowerCase();
-    const activities = allActivities().filter((activity) => {
+    const activeUnit = topics.units.some((unit) => unit.id === unitId) ? unitId : "";
+    const matches = (activity, item) => {
+      const unitKey = activity && activity.unit ? activity.unit.id : "";
+      if (activeUnit && unitKey !== activeUnit) return false;
       if (!query) return true;
-      return activity.title.toLowerCase().includes(query) || String(activity.number) === query;
-    });
-    const recent = cases.map((item) => {
-      const activity = findActivity(item.activityId);
-      return `<a class="case-card" href="#/case/${esc(item.id)}/1"><p class="card-kicker">최근 등록 사례</p><h3>${esc(item.title)}</h3><ul class="meta"><li>탐구활동: ${esc(activity ? activity.title : item.activityId)}</li><li>설계: ${esc(item.design)}</li><li>대상·도구: ${esc(item.audienceTools)}</li><li>요약: ${esc(item.summary)}</li></ul></a>`;
-    }).join("");
-    const units = topics.units.map((unit) => {
-      const rows = unit.activities.filter((activity) => activities.some((item) => item.id === activity.id));
+      const title = activity ? activity.title : "";
+      const extra = item ? item.title : "";
+      return title.toLowerCase().includes(query) || extra.toLowerCase().includes(query) || (activity && String(activity.number) === query);
+    };
+    const filters = [`<a href="#/subject/${esc(subject.id)}"${activeUnit ? "" : ` aria-current="page"`}>전체</a>`].concat(topics.units.map((unit) => {
+      const current = unit.id === activeUnit ? ` aria-current="page"` : "";
+      return `<a href="#/subject/${esc(subject.id)}/${esc(unit.id)}"${current}>${esc(unit.title)}</a>`;
+    })).join("");
+    const units = topics.units.filter((unit) => !activeUnit || unit.id === activeUnit).map((unit) => {
+      const rows = unit.activities.filter((activity) => matches({ ...activity, unit }));
       if (!rows.length) return "";
       const items = rows.map((activity) => {
         const count = casesFor(activity.id).length;
@@ -239,36 +266,40 @@
           : `<span class="status">준비 중</span>`;
         return `<li><a href="#/activity/${esc(activity.id)}"><span class="num">${activity.number}</span><span class="activity-title">${esc(activity.title)}</span>${status}</a></li>`;
       }).join("");
-      return `<section class="unit"><h2>${esc(unit.title)}</h2><ol class="activity-list">${items}</ol></section>`;
+      return `<section class="unit"><h2>${esc(unit.title)}</h2><ul class="activity-grid">${items}</ul></section>`;
     }).join("");
-    const empty = activities.length
-      ? ""
-      : `<p class="empty-result">해당하는 탐구활동이 없습니다.</p>`;
-    return shell(`<main id="main"><p class="lede">${esc(topics.presentationTitle)}</p><form class="search" role="search" action="javascript:void(0)"><label for="q">탐구활동 검색</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" value="${esc(searchQuery)}" placeholder="탐구활동 제목"></form><p class="search-meta">${activities.length}개 탐구활동</p><section class="recent"><h2 class="section-title">최근 등록 사례</h2>${recent || `<p class="empty-result">등록된 사례가 없습니다.</p>`}</section><h2 class="section-title">${esc(topics.listHeading)}</h2>${empty}${units}</main>`);
+    const anyActivity = topics.units.some((unit) => unit.activities.some((activity) => matches({ ...activity, unit })));
+    const empty = anyActivity ? "" : `<p class="empty-result">해당하는 탐구활동이 없습니다.</p>`;
+    const recent = cases.filter((item) => matches(findActivity(item.activityId), item)).map((item) => {
+      const activity = findActivity(item.activityId);
+      return `<a class="case-card" href="#/case/${esc(item.id)}/1"><p class="card-kicker">최근 등록 사례</p><h3>${esc(item.title)}</h3><ul class="meta"><li>탐구활동: ${esc(activity ? activity.title : item.activityId)}</li><li>설계: ${esc(item.design)}</li><li>대상·도구: ${esc(item.audienceTools)}</li><li>요약: ${esc(item.summary)}</li></ul></a>`;
+    }).join("");
+    const recentBlock = `<section class="recent"><h2 class="section-title">최근 등록 사례</h2>${recent || `<p class="empty-result">등록된 사례가 없습니다.</p>`}</section>`;
+    return shell(`<main id="main"><p class="crumb"><a href="#/">교과</a></p><header class="page-head"><h1>${esc(subject.name)}</h1><p>${esc(topics.listHeading)}</p></header><nav class="filters" aria-label="단원">${filters}</nav><form class="search" role="search" action="javascript:void(0)"><label for="q">탐구활동 검색</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" value="${esc(searchQuery)}" placeholder="탐구활동 제목"></form>${recentBlock}${empty}${units}</main>`);
   }
 
   function activityPage(id) {
     const activity = findActivity(id);
     if (!activity) {
-      return shell(`<main id="main"><p class="crumb"><a href="#/">차례</a></p><p class="empty-result">없는 탐구활동입니다.</p></main>`);
+      return shell(`<main id="main"><p class="crumb"><a href="${subjectHref()}">생명과학</a></p><p class="empty-result">없는 탐구활동입니다.</p></main>`);
     }
     const list = casesFor(activity.id);
     const body = list.length
       ? list.map((item) => `<a class="case-card" href="#/case/${esc(item.id)}/1"><p class="card-kicker">수업 사례</p><h3>${esc(item.title)}</h3><ul class="meta"><li>사례 ID: ${esc(item.id)}</li><li>설계: ${esc(item.design)}</li><li>대상·도구: ${esc(item.audienceTools)}</li><li>요약: ${esc(item.summary)}</li></ul></a>`).join("")
       : `<div class="empty-card"><p class="card-kicker">준비 중</p><p>등록된 사례가 없습니다.</p></div>`;
-    return shell(`<main id="main"><p class="crumb"><a href="#/">차례</a></p><header class="activity-head"><p class="kicker">${esc(activity.unit.title)}</p><h2>${activity.number}. ${esc(activity.title)}</h2></header><div class="case-list">${body}</div></main>`);
+    return shell(`<main id="main"><p class="crumb"><a href="#/">교과</a> · <a href="${subjectHref()}">생명과학</a></p><header class="activity-head"><p class="kicker">${esc(activity.unit.title)}</p><h2>${activity.number}. ${esc(activity.title)}</h2></header><div class="case-list">${body}</div></main>`);
   }
 
   function casePage(id, menuNumber) {
     const data = caseCache.get(id);
     if (!data) {
-      return shell(`<main id="main"><p class="crumb"><a href="#/">차례</a></p><p class="empty-result">등록된 사례가 없습니다.</p></main>`);
+      return shell(`<main id="main"><p class="crumb"><a href="${subjectHref()}">생명과학</a></p><p class="empty-result">등록된 사례가 없습니다.</p></main>`);
     }
     const total = data.menus.length;
     const current = Math.min(Math.max(menuNumber, 1), total);
     const menu = data.menus[current - 1];
     if (!menu) {
-      return shell(`<main id="main"><p class="crumb"><a href="#/">차례</a></p><p class="empty-result">이 메뉴는 없습니다.</p></main>`);
+      return shell(`<main id="main"><p class="crumb"><a href="${subjectHref()}">생명과학</a></p><p class="empty-result">이 메뉴는 없습니다.</p></main>`);
     }
     const tabs = data.menus.map((item, index) => {
       const number = index + 1;
@@ -285,7 +316,7 @@
     const article = worksheet
       ? `<div class="print-bar no-print"><button type="button" class="print-btn" data-print>A4 인쇄</button></div><article class="sheet"><h2>${esc(menu.title)}</h2><div class="prose">${renderMarkdown(menu.markdown)}</div></article>`
       : `<article class="panel"><h2>${esc(menu.title)}</h2><div class="prose">${renderMarkdown(menu.markdown)}</div></article>`;
-    return shell(`<main id="main"><p class="crumb"><a href="#/">차례</a> · <a href="#/activity/${esc(data.activityId)}">${esc(data.activityTitle)}</a></p><header class="case-head"><p class="kicker">수업 사례</p><h2>${esc(data.title)}</h2><ul class="meta"><li>사례 ID: ${esc(data.id)}</li><li>탐구활동: ${esc(data.activityTitle)}</li><li>설계: ${esc(data.design)}</li><li>대상·도구: ${esc(data.audienceTools)}</li><li>요약: ${esc(data.summary)}</li></ul></header><nav class="menus" aria-label="사례 메뉴">${tabs}</nav>${article}<nav class="pager" aria-label="이전 다음 메뉴">${previous}${next}</nav></main>`);
+    return shell(`<main id="main"><p class="crumb"><a href="${subjectHref()}">생명과학</a> · <a href="#/activity/${esc(data.activityId)}">${esc(data.activityTitle)}</a></p><header class="case-head"><p class="kicker">수업 사례</p><h2>${esc(data.title)}</h2><ul class="meta"><li>사례 ID: ${esc(data.id)}</li><li>탐구활동: ${esc(data.activityTitle)}</li><li>설계: ${esc(data.design)}</li><li>대상·도구: ${esc(data.audienceTools)}</li><li>요약: ${esc(data.summary)}</li></ul></header><nav class="menus" aria-label="사례 메뉴">${tabs}</nav>${article}<nav class="pager" aria-label="이전 다음 메뉴">${previous}${next}</nav></main>`);
   }
 
   async function ensureCase(id) {
@@ -305,15 +336,22 @@
       if (route.name === "case") await ensureCase(route.id);
       let html = "";
       if (route.name === "home") html = homePage();
+      else if (route.name === "subject") html = subjectPage(route.id, route.unit);
       else if (route.name === "activity") html = activityPage(route.id);
       else html = casePage(route.id, route.menu);
       app.innerHTML = html;
       stamp += 1;
       app.dataset.ready = "1";
       app.dataset.stamp = String(stamp);
+      const subject = route.name === "subject" ? subjects().find((item) => item.id === route.id) : null;
+      const activity = route.name === "activity" ? findActivity(route.id) : null;
       const pageTitle = route.name === "case" && caseCache.get(route.id)
         ? `${caseCache.get(route.id).title} · ${topics.siteName}`
-        : topics.siteName;
+        : subject
+          ? `${subject.name} · ${topics.siteName}`
+          : activity
+            ? `${activity.title} · ${topics.siteName}`
+            : topics.siteName;
       document.title = pageTitle;
       if (caret != null) {
         const field = document.getElementById("q");
