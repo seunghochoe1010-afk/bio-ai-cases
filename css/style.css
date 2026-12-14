@@ -1,15 +1,19 @@
 :root {
   color-scheme: light;
-  --paper: #efe7d8;
-  --paper-deep: #e5dcc9;
-  --card: #fffdf8;
-  --ink: #1d1915;
-  --muted: #5f584e;
-  --pine: #1b4034;
-  --pine-deep: #132e26;
-  --pine-soft: #e6f0ea;
-  --cinnabar: #8d3b2e;
-  --line: #ddd3c2;
+  --leaf: #a8df8e;
+  --mist: #f0ffdf;
+  --blush: #ffd8df;
+  --petal: #ffaab8;
+  --paper: var(--mist);
+  --paper-deep: #e5f6d4;
+  --card: #ffffff;
+  --ink: #243127;
+  --muted: #5d6b62;
+  --pine: #2f5c2e;
+  --pine-deep: #244826;
+  --pine-soft: var(--mist);
+  --cinnabar: #c45d70;
+  --line: #d5ebc8;
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", "Batang", "Apple Myungjo", "Songti SC", serif;
   --sans: "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
 }
@@ -48,9 +52,9 @@ a { color: var(--pine-deep); }
 
 .site-header {
   background:
-    radial-gradient(circle at 90% 0%, rgba(255, 244, 220, 0.16), transparent 28%),
-    var(--pine);
-  color: #f6f1e6;
+    linear-gradient(90deg, var(--leaf) 0%, #c6efb4 72%, var(--blush) 100%);
+  color: var(--ink);
+  border-bottom: 4px solid var(--petal);
 }
 
 .site-header a { color: inherit; text-decoration: none; }
@@ -112,7 +116,7 @@ a { color: var(--pine-deep); }
   font-size: 1rem;
   color: var(--ink);
   background: var(--card);
-  border: 1px solid #cfc4b0;
+  border: 1px solid #c9e4bc;
   border-radius: 0.7rem;
   padding: 0.78rem 0.9rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
@@ -136,7 +140,7 @@ a { color: var(--pine-deep); }
   display: block;
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--cinnabar);
+  border-left: 5px solid var(--petal);
   border-radius: 0.85rem;
   padding: 1rem 1.05rem 1.05rem;
   text-decoration: none;
@@ -144,7 +148,7 @@ a { color: var(--pine-deep); }
   min-width: 0;
 }
 
-.case-card:hover { border-color: #c9b79a; }
+.case-card:hover { border-color: var(--leaf); }
 
 .card-kicker, .crumb, .kicker {
   margin: 0 0 0.25rem;
@@ -203,7 +207,7 @@ a { color: var(--pine-deep); }
   color: inherit;
 }
 
-.activity-list a:hover { background: rgba(255, 253, 248, 0.7); }
+.activity-list a:hover { background: rgba(168, 223, 142, 0.28); }
 
 .num {
   font-variant-numeric: tabular-nums;
@@ -216,7 +220,7 @@ a { color: var(--pine-deep); }
 .status {
   font-size: 0.78rem;
   line-height: 1.3;
-  border: 1px solid #cfc4b0;
+  border: 1px solid #c9e4bc;
   border-radius: 999px;
   padding: 0.12rem 0.5rem;
   color: var(--muted);
@@ -225,9 +229,9 @@ a { color: var(--pine-deep); }
 }
 
 .status.has-case {
-  background: var(--cinnabar);
-  border-color: var(--cinnabar);
-  color: #fffaf6;
+  background: var(--petal);
+  border-color: var(--petal);
+  color: var(--ink);
 }
 
 .empty-result, .empty-card {
@@ -237,7 +241,7 @@ a { color: var(--pine-deep); }
 }
 
 .empty-result {
-  border: 1px dashed #c9bba4;
+  border: 1px dashed #b7d9a8;
   color: var(--muted);
 }
 
@@ -264,7 +268,7 @@ a { color: var(--pine-deep); }
   text-decoration: none;
   color: var(--pine-deep);
   background: var(--card);
-  border: 1px solid #d3c7b4;
+  border: 1px solid #c9e4bc;
   border-radius: 999px;
   padding: 0.42rem 0.72rem;
   font-size: 0.92rem;
@@ -272,9 +276,9 @@ a { color: var(--pine-deep); }
 }
 
 .menus a[aria-current="page"] {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: #f6f1e6;
+  background: var(--petal);
+  border-color: var(--petal);
+  color: var(--ink);
 }
 
 .panel {
@@ -320,7 +324,7 @@ a { color: var(--pine-deep); }
 .table-scroll::-webkit-scrollbar { height: 10px; }
 
 .table-scroll::-webkit-scrollbar-thumb {
-  background: #1b4034;
+  background: var(--leaf);
   border-radius: 99px;
 }
 
@@ -395,8 +399,8 @@ a { color: var(--pine-deep); }
 .print-btn {
   font: inherit;
   cursor: pointer;
-  background: var(--ink);
-  color: #f6f1e6;
+  background: var(--pine);
+  color: #ffffff;
   border: 0;
   border-radius: 999px;
   padding: 0.55rem 0.95rem;
@@ -407,9 +411,9 @@ a { color: var(--pine-deep); }
 .sheet {
   width: min(210mm, 100%);
   margin: 0 auto;
-  background: #fffef9;
+  background: #ffffff;
   color: #1a1a1a;
-  border: 1px solid #e3d8c6;
+  border: 1px solid var(--blush);
   box-shadow: 0 16px 40px rgba(55, 40, 20, 0.08);
   padding: 1.3rem 1.15rem 1.6rem 1.45rem;
   position: relative;
@@ -422,7 +426,7 @@ a { color: var(--pine-deep); }
   top: 0;
   bottom: 0;
   left: 0.7rem;
-  border-left: 1px solid #e4b2ac;
+  border-left: 1px solid var(--petal);
 }
 
 .sheet h2 {
