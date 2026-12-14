@@ -1,6 +1,8 @@
 *.pdf
 *.hwp
 *.hwpx
+!worksheets/*.hwp
+!worksheets/*.hwpx
 *.docx
 개인자료/
 .DS_Store

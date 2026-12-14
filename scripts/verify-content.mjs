@@ -354,8 +354,11 @@ async function main() {
     await setViewport(browser, sessionId, 1280);
     await openHash("#/");
     let gate = await text();
-    for (const required of [siteName, presentationTitle, "생명과학"]) {
+    for (const required of ["과학 사례집", "생명과학"]) {
       if (!contained(gate, required)) failures.push(`첫 화면에 없음: ${required.slice(0, 80)}`);
+    }
+    if (gate.includes(siteName) || gate.includes(presentationTitle)) {
+      failures.push("첫 화면에 긴 생명과학 제목이 남아 있습니다.");
     }
     if (gate.includes("포스터용 QR")) failures.push("첫 화면에 포스터용 QR이 있습니다.");
     assertOverflow("첫 화면 1280", await overflow(browser, sessionId), failures);

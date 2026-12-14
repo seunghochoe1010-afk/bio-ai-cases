@@ -85,6 +85,7 @@ menus.forEach((menu, index) => {
 });
 
 const topics = {
+  title: "과학 사례집",
   siteName,
   presentationTitle,
   listHeading,

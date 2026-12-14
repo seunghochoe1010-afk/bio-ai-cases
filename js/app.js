@@ -7,6 +7,7 @@
 
   let topics = null;
   let cases = [];
+  let worksheetFiles = [];
   let caseCache = new Map();
   let searchQuery = "";
   let renderCause = "route";
@@ -218,13 +219,17 @@
     return { name: "home" };
   }
 
+  function siteTitle() {
+    return topics.title || "과학 사례집";
+  }
+
   function header() {
     const subjectLinks = subjects().map((subject) => `<a href="#/subject/${esc(subject.id)}">${esc(subject.name)}</a>`).join("");
-    return `<header class="topbar"><div class="topbar-inner"><a class="brand" href="#/">${esc(topics.siteName)}</a><nav class="topnav" aria-label="교과">${subjectLinks}</nav></div></header>`;
+    return `<header class="topbar"><div class="topbar-inner"><a class="brand" href="#/">${esc(siteTitle())}</a><nav class="topnav" aria-label="교과">${subjectLinks}</nav></div></header>`;
   }
 
   function footer() {
-    return `<footer class="site-footer"><div class="footer-inner"><span>${esc(topics.siteName)}</span></div></footer>`;
+    return `<footer class="site-footer"><div class="footer-inner"><span>${esc(siteTitle())}</span></div></footer>`;
   }
 
   function shell(main) {
@@ -234,7 +239,7 @@
   function homePage() {
     const activityCount = allActivities().length;
     const cards = subjects().map((subject) => `<a class="textbook" href="#/subject/${esc(subject.id)}"><span class="textbook-kicker">${esc(topics.listHeading)}</span><strong>${esc(subject.name)}</strong><span class="textbook-meta">탐구활동 ${activityCount} · 사례 ${cases.length}</span></a>`).join("");
-    return `${header()}<main id="main"><section class="hero"><div class="hero-inner"><h1>${esc(topics.siteName)}</h1><p>${esc(topics.presentationTitle)}</p></div></section><section class="catalog"><h2 class="section-title">교과</h2><div class="subject-grid">${cards}</div></section></main>${footer()}`;
+    return `${header()}<main id="main" class="home"><div class="home-inner"><h1>${esc(siteTitle())}</h1><section class="catalog"><h2 class="section-title">교과</h2><div class="subject-grid">${cards}</div></section></div></main>${footer()}`;
   }
 
   function subjectPage(id, unitId) {
@@ -290,6 +295,13 @@
     return shell(`<main id="main"><p class="crumb"><a href="#/">교과</a> · <a href="${subjectHref()}">생명과학</a></p><header class="activity-head"><p class="kicker">${esc(activity.unit.title)}</p><h2>${activity.number}. ${esc(activity.title)}</h2></header><div class="case-list">${body}</div></main>`);
   }
 
+  function worksheetDownloads(caseId) {
+    return worksheetFiles
+      .filter((item) => item && item.caseId === caseId && typeof item.file === "string" && /^worksheets\/[A-Za-z0-9._-]+\.(hwp|hwpx)$/.test(item.file))
+      .map((item) => `<a class="file-btn" href="${esc(item.file)}" download>${esc(item.label || "활동지 내려받기")}</a>`)
+      .join("");
+  }
+
   function casePage(id, menuNumber) {
     const data = caseCache.get(id);
     if (!data) {
@@ -313,8 +325,9 @@
       ? `<a class="next" href="#/case/${esc(data.id)}/${current + 1}"><small>다음</small>${esc(data.menus[current].title)}</a>`
       : `<span class="next disabled"><small>다음</small></span>`;
     const worksheet = menu.title === "수업 활동지";
+    const downloads = worksheet ? worksheetDownloads(data.id) : "";
     const article = worksheet
-      ? `<div class="print-bar no-print"><button type="button" class="print-btn" data-print>A4 인쇄</button></div><article class="sheet"><h2>${esc(menu.title)}</h2><div class="prose">${renderMarkdown(menu.markdown)}</div></article>`
+      ? `<div class="print-bar no-print"><button type="button" class="print-btn" data-print>A4 인쇄</button>${downloads}</div><article class="sheet"><h2>${esc(menu.title)}</h2><div class="prose">${renderMarkdown(menu.markdown)}</div></article>`
       : `<article class="panel"><h2>${esc(menu.title)}</h2><div class="prose">${renderMarkdown(menu.markdown)}</div></article>`;
     return shell(`<main id="main"><p class="crumb"><a href="${subjectHref()}">생명과학</a> · <a href="#/activity/${esc(data.activityId)}">${esc(data.activityTitle)}</a></p><header class="case-head"><p class="kicker">수업 사례</p><h2>${esc(data.title)}</h2><ul class="meta"><li>사례 ID: ${esc(data.id)}</li><li>탐구활동: ${esc(data.activityTitle)}</li><li>설계: ${esc(data.design)}</li><li>대상·도구: ${esc(data.audienceTools)}</li><li>요약: ${esc(data.summary)}</li></ul></header><nav class="menus" aria-label="사례 메뉴">${tabs}</nav>${article}<nav class="pager" aria-label="이전 다음 메뉴">${previous}${next}</nav></main>`);
   }
@@ -346,12 +359,12 @@
       const subject = route.name === "subject" ? subjects().find((item) => item.id === route.id) : null;
       const activity = route.name === "activity" ? findActivity(route.id) : null;
       const pageTitle = route.name === "case" && caseCache.get(route.id)
-        ? `${caseCache.get(route.id).title} · ${topics.siteName}`
+        ? `${caseCache.get(route.id).title} · ${siteTitle()}`
         : subject
-          ? `${subject.name} · ${topics.siteName}`
+          ? `${subject.name} · ${siteTitle()}`
           : activity
-            ? `${activity.title} · ${topics.siteName}`
-            : topics.siteName;
+            ? `${activity.title} · ${siteTitle()}`
+            : siteTitle();
       document.title = pageTitle;
       if (caret != null) {
         const field = document.getElementById("q");
@@ -391,10 +404,11 @@
     render();
   });
 
-  Promise.all([loadJSON("data/topics.json"), loadJSON("data/cases/index.json")])
-    .then(([topicData, indexData]) => {
+  Promise.all([loadJSON("data/topics.json"), loadJSON("data/cases/index.json"), loadJSON("data/worksheets.json")])
+    .then(([topicData, indexData, worksheetData]) => {
       topics = topicData;
       cases = indexData;
+      worksheetFiles = Array.isArray(worksheetData) ? worksheetData : [];
       return render();
     })
     .catch(() => {
