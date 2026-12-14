@@ -88,6 +88,7 @@ const topics = {
   siteName,
   presentationTitle,
   listHeading,
+  subjects: [{ id: "biology", name: "생명과학" }],
   units,
 };
 

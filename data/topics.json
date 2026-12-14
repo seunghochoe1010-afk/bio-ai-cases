@@ -2,6 +2,12 @@
   "siteName": "생명과학 탐구활동 × 생성형 AI 사례집",
   "presentationTitle": "고등학교 ‘생명과학’ 탐구활동에서 학생의 생성형 AI 활용을 위한 예비 과학교사의 수업 설계 사례",
   "listHeading": "탐구활동 목록 (2022 개정 고등학교 생명과학)",
+  "subjects": [
+    {
+      "id": "biology",
+      "name": "생명과학"
+    }
+  ],
   "units": [
     {
       "id": "unit-1",

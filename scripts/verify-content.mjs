@@ -353,9 +353,17 @@ async function main() {
 
     await setViewport(browser, sessionId, 1280);
     await openHash("#/");
+    let gate = await text();
+    for (const required of [siteName, presentationTitle, "생명과학"]) {
+      if (!contained(gate, required)) failures.push(`첫 화면에 없음: ${required.slice(0, 80)}`);
+    }
+    if (gate.includes("포스터용 QR")) failures.push("첫 화면에 포스터용 QR이 있습니다.");
+    assertOverflow("첫 화면 1280", await overflow(browser, sessionId), failures);
+
+    await openHash("#/subject/biology");
     let home = await text();
-    for (const required of [siteName, presentationTitle, listHeading, caseTitle, summary, design, audienceTools, activityTitle]) {
-      if (!contained(home, required)) failures.push(`차례에 없음: ${required.slice(0, 80)}`);
+    for (const required of [listHeading, caseTitle, summary, design, audienceTools, activityTitle, "전체"]) {
+      if (!contained(home, required)) failures.push(`생명과학 화면에 없음: ${required.slice(0, 80)}`);
     }
     for (const unit of units) {
       if (!contained(home, unit.title)) failures.push(`대단원 누락: ${unit.title}`);
@@ -455,6 +463,8 @@ async function main() {
 
     await setViewport(browser, sessionId, 390);
     await openHash("#/");
+    assertOverflow("첫 화면 390", await overflow(browser, sessionId), failures);
+    await openHash("#/subject/biology");
     assertOverflow("차례 390", await overflow(browser, sessionId), failures);
     await screenshot(browser, sessionId, path.join(shotsDir, "toc-390.png"));
 
@@ -465,7 +475,7 @@ async function main() {
 
     const forbidden = ["조사·표현", "실험·관찰", "모의활동"];
     const homeAgain = await evalValue(browser, sessionId, `document.body.innerText`);
-    await openHash("#/");
+    await openHash("#/subject/biology");
     const tocText = await text();
     for (const word of forbidden) {
       if (tocText.includes(word)) failures.push(`활동 유형 분류가 차례에 있습니다: ${word}`);
